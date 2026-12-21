@@ -35,6 +35,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <div>SCORE: <span id="score">0</span></div>
       <div>LEVEL: <span id="level">1</span></div>
       <div>COINS: 🪙 <span id="coins">0</span></div>
+      <div>LIVES: <span id="lives">❤️ ❤️ ❤️</span></div>
     </div>
   </div>
 
@@ -49,7 +50,6 @@ document.body.insertAdjacentHTML('beforeend', `
 
   <div id="help">MOVE: W A S D / ARROW KEYS</div>
 
-  <!-- MAIN MENU -->
   <div id="main-menu">
     <div class="menu-stars"></div>
     <div class="menu-glow"></div>
@@ -84,7 +84,6 @@ document.body.insertAdjacentHTML('beforeend', `
     </div>
   </div>
 
-  <!-- PAUSE SCREEN -->
   <div id="pause-screen" class="hidden">
     <div class="game-panel">
       <h1>GAME PAUSED</h1>
@@ -95,7 +94,6 @@ document.body.insertAdjacentHTML('beforeend', `
     </div>
   </div>
 
-  <!-- GAME OVER -->
   <div id="game-over" class="hidden">
     <div class="game-panel">
       <h1>MISSION FAILED</h1>
@@ -109,7 +107,6 @@ document.body.insertAdjacentHTML('beforeend', `
     </div>
   </div>
 
-  <!-- ROCKET SHOP -->
   <div id="shop" class="hidden">
     <div class="shop-panel">
       <button id="close-shop">✕</button>
@@ -228,6 +225,7 @@ rocket.position.set(0, 0, 0);
 // ========================================
 
 let score = 0;
+let lives = 3;
 
 let gameOver = false;
 let gameStarted = false;
@@ -241,6 +239,9 @@ let currentLevel = 1;
 
 let spawnTimer = 0;
 let coinSpawnTimer = 0;
+
+let invulnerable = false;
+let invulnerabilityTimer = 0;
 
 let totalCoins = Number(localStorage.getItem('rocketCoins') || 0);
 
@@ -340,6 +341,7 @@ if (
 const scoreElement = document.getElementById('score');
 const levelElement = document.getElementById('level');
 const coinElement = document.getElementById('coins');
+const livesElement = document.getElementById('lives');
 
 const gameOverScreen = document.getElementById('game-over');
 const shopScreen = document.getElementById('shop');
@@ -679,7 +681,7 @@ function moveRocket(delta) {
 }
 
 // ========================================
-// 18. COLLISION
+// 18. COLLISION AND LIVES
 // ========================================
 
 function checkCollision(asteroid) {
@@ -687,10 +689,20 @@ function checkCollision(asteroid) {
 }
 
 function loseLife() {
-  if (gameOver) return;
+  if (invulnerable || gameOver) return;
 
-  // One asteroid collision ends the run immediately.
-  endGame();
+  lives--;
+
+  livesElement.textContent =
+    '❤️ '.repeat(Math.max(0, lives)).trim();
+
+  if (lives <= 0) {
+    endGame();
+    return;
+  }
+
+  invulnerable = true;
+  invulnerabilityTimer = 1.5;
 }
 
 // ========================================
@@ -781,6 +793,7 @@ function updateDifficulty() {
 function endGame() {
   gameOver = true;
   isPaused = true;
+  rocket.visible = true;
 
   document.getElementById('final-score').textContent =
     Math.floor(score);
@@ -814,6 +827,7 @@ function restartGame() {
   coins.length = 0;
 
   score = 0;
+  lives = 3;
 
   gameSpeed = 10;
   asteroidSpawnRate = 0.9;
@@ -821,6 +835,9 @@ function restartGame() {
 
   spawnTimer = 0;
   coinSpawnTimer = 0;
+
+  invulnerable = false;
+  invulnerabilityTimer = 0;
 
   gameOver = false;
   gameStarted = true;
@@ -835,6 +852,7 @@ function restartGame() {
   scoreElement.textContent = '0';
   levelElement.textContent = '1';
   coinElement.textContent = totalCoins;
+  livesElement.textContent = '❤️ ❤️ ❤️';
 
   mainMenu.classList.add('menu-hidden');
   gameOverScreen.classList.add('hidden');
@@ -949,16 +967,26 @@ function animate() {
 
   stars.rotation.y += delta * 0.02;
 
-  // Gameplay runs only when the game is active.
   if (
     gameStarted &&
     !isPaused &&
     !gameOver &&
     !shopOpen
   ) {
+    if (invulnerable) {
+      invulnerabilityTimer -= delta;
+
+      rocket.visible =
+        Math.floor(invulnerabilityTimer * 10) % 2 === 0;
+
+      if (invulnerabilityTimer <= 0) {
+        invulnerable = false;
+        rocket.visible = true;
+      }
+    }
+
     moveRocket(delta);
 
-    // Score is displayed as an integer.
     score += delta * 10;
     scoreElement.textContent = Math.floor(score);
 
@@ -977,7 +1005,6 @@ function animate() {
 
     updateAsteroids(delta);
 
-    // A collision may have ended the game during asteroid updates.
     if (!gameOver) {
       updateCoins(delta);
       updateDifficulty();
