@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 import './style.css';
 
@@ -15,6 +14,7 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   1000
 );
+
 camera.position.set(0, 0, 12);
 camera.lookAt(0, 0, 0);
 
@@ -48,7 +48,9 @@ document.body.insertAdjacentHTML('beforeend', `
     <button id="restart-game" class="hidden">↻ RESTART</button>
   </div>
 
-  <div id="help">MOVE: W A S D / ARROW KEYS</div>
+  <div id="help">
+    MOVE: WASD / ARROWS • GAS: HOLD SHIFT • BRAKE: HOLD CTRL
+  </div>
 
   <div id="main-menu">
     <div class="menu-stars"></div>
@@ -120,6 +122,32 @@ document.body.insertAdjacentHTML('beforeend', `
       <div id="rocket-list"></div>
     </div>
   </div>
+
+  <div id="mobile-controls" aria-label="Mobile game controls">
+    <div class="dpad" aria-label="Rocket direction controls">
+      <button class="direction-button up"
+        data-direction="up" aria-label="Move up">▲</button>
+
+      <button class="direction-button left"
+        data-direction="left" aria-label="Move left">◀</button>
+
+      <button class="direction-button down"
+        data-direction="down" aria-label="Move down">▼</button>
+
+      <button class="direction-button right"
+        data-direction="right" aria-label="Move right">▶</button>
+    </div>
+
+    <div class="throttle-controls">
+      <button id="brake-button"
+        class="throttle-button brake-button"
+        aria-label="Brake">BRAKE</button>
+
+      <button id="gas-button"
+        class="throttle-button gas-button"
+        aria-label="Gas">GAS 🚀</button>
+    </div>
+  </div>
 `);
 
 // ========================================
@@ -179,6 +207,7 @@ const body = new THREE.Mesh(
   new THREE.CylinderGeometry(0.35, 0.35, 1.8, 16),
   bodyMaterial
 );
+
 body.rotation.z = -Math.PI / 2;
 rocket.add(body);
 
@@ -186,6 +215,7 @@ const nose = new THREE.Mesh(
   new THREE.ConeGeometry(0.35, 0.8, 16),
   new THREE.MeshStandardMaterial({ color: 0xff3333 })
 );
+
 nose.rotation.z = -Math.PI / 2;
 nose.position.x = 1.3;
 rocket.add(nose);
@@ -199,6 +229,7 @@ const engine = new THREE.Mesh(
   new THREE.CylinderGeometry(0.22, 0.3, 0.5, 12),
   engineMaterial
 );
+
 engine.rotation.z = -Math.PI / 2;
 engine.position.x = -1;
 rocket.add(engine);
@@ -253,8 +284,123 @@ const asteroids = [];
 const coins = [];
 const keys = {};
 
+const mobileDirections = {
+  up: false,
+  down: false,
+  left: false,
+  right: false
+};
+
+let gasPressed = false;
+let brakePressed = false;
+
 // ========================================
-// 7. ROCKET SHOP DATA
+// 7. ENGINE SOUND
+// ========================================
+
+let audioContext = null;
+let engineOscillator = null;
+let engineHarmonic = null;
+let engineGain = null;
+let harmonicGain = null;
+
+function ensureEngineAudio() {
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) return false;
+
+  if (!audioContext) {
+    audioContext = new AudioContextClass();
+
+    engineOscillator = audioContext.createOscillator();
+    engineHarmonic = audioContext.createOscillator();
+
+    engineGain = audioContext.createGain();
+    harmonicGain = audioContext.createGain();
+
+    const filter = audioContext.createBiquadFilter();
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+
+    engineOscillator.type = 'sawtooth';
+    engineOscillator.frequency.value = 72;
+
+    engineHarmonic.type = 'triangle';
+    engineHarmonic.frequency.value = 145;
+
+    engineGain.gain.value = 0;
+    harmonicGain.gain.value = 0;
+
+    engineOscillator.connect(engineGain);
+    engineGain.connect(filter);
+
+    engineHarmonic.connect(harmonicGain);
+    harmonicGain.connect(filter);
+
+    filter.connect(audioContext.destination);
+
+    engineOscillator.start();
+    engineHarmonic.start();
+  }
+
+  return true;
+}
+
+function startEngineSound() {
+  if (!gasPressed || isPaused || shopOpen || gameOver || !gameStarted) {
+    return;
+  }
+
+  if (!ensureEngineAudio()) return;
+
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+
+  const now = audioContext.currentTime;
+
+  engineGain.gain.cancelScheduledValues(now);
+  harmonicGain.gain.cancelScheduledValues(now);
+
+  engineGain.gain.setTargetAtTime(0.075, now, 0.045);
+  harmonicGain.gain.setTargetAtTime(0.025, now, 0.045);
+}
+
+function stopEngineSound() {
+  if (!audioContext || !engineGain || !harmonicGain) return;
+
+  const now = audioContext.currentTime;
+
+  engineGain.gain.cancelScheduledValues(now);
+  harmonicGain.gain.cancelScheduledValues(now);
+
+  engineGain.gain.setTargetAtTime(0, now, 0.035);
+  harmonicGain.gain.setTargetAtTime(0, now, 0.035);
+}
+
+function releaseAllControls() {
+  gasPressed = false;
+  brakePressed = false;
+
+  Object.keys(mobileDirections).forEach(direction => {
+    mobileDirections[direction] = false;
+  });
+
+  Object.keys(keys).forEach(key => {
+    keys[key] = false;
+  });
+
+  document.querySelectorAll('.is-pressed').forEach(button => {
+    button.classList.remove('is-pressed');
+  });
+
+  stopEngineSound();
+}
+
+// ========================================
+// 8. ROCKET SHOP DATA
 // ========================================
 
 const rocketData = [
@@ -335,7 +481,7 @@ if (
 }
 
 // ========================================
-// 8. UI ELEMENTS
+// 9. UI ELEMENTS
 // ========================================
 
 const scoreElement = document.getElementById('score');
@@ -349,7 +495,7 @@ const mainMenu = document.getElementById('main-menu');
 const pauseScreen = document.getElementById('pause-screen');
 
 // ========================================
-// 9. CONTROL BUTTON VISIBILITY
+// 10. CONTROL BUTTON VISIBILITY
 // ========================================
 
 function updateControlButtons() {
@@ -373,11 +519,13 @@ function updateControlButtons() {
 }
 
 // ========================================
-// 10. START GAME
+// 11. START GAME
 // ========================================
 
 function startGame() {
   if (gameStarted || gameOver) return;
+
+  document.body.classList.add('game-active');
 
   gameStarted = true;
   isPaused = false;
@@ -389,20 +537,23 @@ function startGame() {
 }
 
 // ========================================
-// 11. PAUSE GAME
+// 12. PAUSE GAME
 // ========================================
 
 function pauseGame() {
   if (!gameStarted || gameOver || shopOpen || isPaused) return;
 
+  releaseAllControls();
+
   isPaused = true;
 
   pauseScreen.classList.remove('hidden');
+
   updateControlButtons();
 }
 
 // ========================================
-// 12. RESUME GAME
+// 13. RESUME GAME
 // ========================================
 
 function resumeGame() {
@@ -411,14 +562,19 @@ function resumeGame() {
   isPaused = false;
 
   pauseScreen.classList.add('hidden');
+
   updateControlButtons();
 }
 
 // ========================================
-// 13. RETURN TO MAIN MENU
+// 14. RETURN TO MAIN MENU
 // ========================================
 
 function returnToMainMenu() {
+  releaseAllControls();
+
+  document.body.classList.remove('game-active');
+
   gameStarted = false;
   isPaused = false;
   gameOver = false;
@@ -436,7 +592,7 @@ function returnToMainMenu() {
 }
 
 // ========================================
-// 14. ASTEROIDS
+// 15. ASTEROIDS
 // ========================================
 
 function createAsteroid() {
@@ -469,7 +625,7 @@ function createAsteroid() {
 }
 
 // ========================================
-// 15. COINS
+// 16. COINS
 // ========================================
 
 function createCoin() {
@@ -505,14 +661,17 @@ function collectCoin(coin) {
   scene.remove(coin);
 
   const index = coins.indexOf(coin);
-  if (index !== -1) coins.splice(index, 1);
+
+  if (index !== -1) {
+    coins.splice(index, 1);
+  }
 
   coin.geometry.dispose();
   coin.material.dispose();
 }
 
 // ========================================
-// 16. ROCKET APPEARANCE AND SHOP
+// 17. ROCKET APPEARANCE AND SHOP
 // ========================================
 
 function saveRocketShop() {
@@ -539,6 +698,8 @@ function updateRocketAppearance() {
 function openRocketShop() {
   if (gameOver || shopOpen) return;
 
+  releaseAllControls();
+
   pausedBeforeShop = isPaused;
 
   shopOpen = true;
@@ -552,11 +713,13 @@ function openRocketShop() {
   renderRocketShop();
 
   shopScreen.classList.remove('hidden');
+
   updateControlButtons();
 }
 
 function closeRocketShop() {
   shopOpen = false;
+
   shopScreen.classList.add('hidden');
 
   if (gameStarted && !gameOver) {
@@ -575,6 +738,7 @@ function closeRocketShop() {
 
 function renderRocketShop() {
   const list = document.getElementById('rocket-list');
+
   list.innerHTML = '';
 
   rocketData.forEach(item => {
@@ -586,14 +750,17 @@ function renderRocketShop() {
 
     const preview = document.createElement('div');
     preview.className = 'rocket-preview';
+
     preview.style.color =
       `#${item.color.toString(16).padStart(6, '0')}`;
+
     preview.textContent = '🚀';
 
     const name = document.createElement('h3');
     name.textContent = item.name;
 
     const price = document.createElement('p');
+
     price.textContent =
       item.price === 0 ? 'FREE' : `🪙 ${item.price}`;
 
@@ -649,39 +816,52 @@ function renderRocketShop() {
 }
 
 // ========================================
-// 17. ROCKET MOVEMENT
+// 18. ROCKET MOVEMENT
 // ========================================
 
 function moveRocket(delta) {
-  const speed = 8;
+  const baseSpeed = 8;
 
-  if (keys.ArrowUp || keys.w || keys.W) {
+  // Brake takes priority if both buttons are held.
+  const speedMultiplier = brakePressed
+    ? 0.45
+    : gasPressed
+      ? 1.8
+      : 1;
+
+  const speed = baseSpeed * speedMultiplier;
+
+  if (keys.ArrowUp || keys.w || keys.W || mobileDirections.up) {
     rocket.position.y += speed * delta;
   }
 
-  if (keys.ArrowDown || keys.s || keys.S) {
+  if (keys.ArrowDown || keys.s || keys.S || mobileDirections.down) {
     rocket.position.y -= speed * delta;
   }
 
-  if (keys.ArrowLeft || keys.a || keys.A) {
+  if (keys.ArrowLeft || keys.a || keys.A || mobileDirections.left) {
     rocket.position.x -= speed * delta;
   }
 
-  if (keys.ArrowRight || keys.d || keys.D) {
+  if (keys.ArrowRight || keys.d || keys.D || mobileDirections.right) {
     rocket.position.x += speed * delta;
   }
 
   rocket.position.x = THREE.MathUtils.clamp(
-    rocket.position.x, -8, 8
+    rocket.position.x,
+    -8,
+    8
   );
 
   rocket.position.y = THREE.MathUtils.clamp(
-    rocket.position.y, -4, 4
+    rocket.position.y,
+    -4,
+    4
   );
 }
 
 // ========================================
-// 18. COLLISION AND LIVES
+// 19. COLLISION AND LIVES
 // ========================================
 
 function checkCollision(asteroid) {
@@ -706,7 +886,7 @@ function loseLife() {
 }
 
 // ========================================
-// 19. UPDATE ASTEROIDS
+// 20. UPDATE ASTEROIDS
 // ========================================
 
 function updateAsteroids(delta) {
@@ -726,6 +906,7 @@ function updateAsteroids(delta) {
       asteroid.material.dispose();
 
       asteroids.splice(i, 1);
+
       continue;
     }
 
@@ -740,7 +921,7 @@ function updateAsteroids(delta) {
 }
 
 // ========================================
-// 20. UPDATE COINS
+// 21. UPDATE COINS
 // ========================================
 
 function updateCoins(delta) {
@@ -766,7 +947,7 @@ function updateCoins(delta) {
 }
 
 // ========================================
-// 21. LEVEL SYSTEM
+// 22. LEVEL SYSTEM
 // ========================================
 
 function updateDifficulty() {
@@ -787,12 +968,15 @@ function updateDifficulty() {
 }
 
 // ========================================
-// 22. GAME OVER
+// 23. GAME OVER
 // ========================================
 
 function endGame() {
+  releaseAllControls();
+
   gameOver = true;
   isPaused = true;
+
   rocket.visible = true;
 
   document.getElementById('final-score').textContent =
@@ -807,10 +991,14 @@ function endGame() {
 }
 
 // ========================================
-// 23. RESTART GAME
+// 24. RESTART GAME
 // ========================================
 
 function restartGame() {
+  releaseAllControls();
+
+  document.body.classList.add('game-active');
+
   for (const asteroid of asteroids) {
     scene.remove(asteroid);
     asteroid.geometry.dispose();
@@ -864,15 +1052,31 @@ function restartGame() {
 }
 
 // ========================================
-// 24. EVENT LISTENERS
+// 25. EVENT LISTENERS
 // ========================================
 
 window.addEventListener('keydown', event => {
   keys[event.key] = true;
 
+  if (event.key === 'Shift') {
+    gasPressed = true;
+    startEngineSound();
+  }
+
+  if (event.key === 'Control') {
+    brakePressed = true;
+  }
+
   if (
-    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']
-      .includes(event.key)
+    [
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      ' ',
+      'Shift',
+      'Control'
+    ].includes(event.key)
   ) {
     event.preventDefault();
   }
@@ -892,15 +1096,92 @@ window.addEventListener('keydown', event => {
 
 window.addEventListener('keyup', event => {
   keys[event.key] = false;
+
+  if (event.key === 'Shift') {
+    gasPressed = false;
+    stopEngineSound();
+  }
+
+  if (event.key === 'Control') {
+    brakePressed = false;
+  }
 });
 
-window.addEventListener('blur', () => {
-  Object.keys(keys).forEach(key => {
-    keys[key] = false;
+window.addEventListener('blur', releaseAllControls);
+
+// ========================================
+// 26. MOBILE BUTTON HANDLERS
+// ========================================
+
+function bindHoldButton(button, onPress, onRelease) {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+
+    if (!gameStarted || isPaused || gameOver || shopOpen) {
+      return;
+    }
+
+    button.setPointerCapture?.(event.pointerId);
+
+    button.classList.add('is-pressed');
+
+    onPress();
   });
+
+  const release = event => {
+    if (event) event.preventDefault();
+
+    button.classList.remove('is-pressed');
+
+    onRelease();
+  };
+
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+}
+
+document.querySelectorAll('.direction-button').forEach(button => {
+  const direction = button.dataset.direction;
+
+  bindHoldButton(
+    button,
+    () => {
+      mobileDirections[direction] = true;
+    },
+    () => {
+      mobileDirections[direction] = false;
+    }
+  );
 });
 
-// Main menu buttons
+bindHoldButton(
+  document.getElementById('gas-button'),
+  () => {
+    gasPressed = true;
+    startEngineSound();
+  },
+  () => {
+    gasPressed = false;
+    stopEngineSound();
+  }
+);
+
+bindHoldButton(
+  document.getElementById('brake-button'),
+  () => {
+    brakePressed = true;
+  },
+  () => {
+    brakePressed = false;
+  }
+);
+
+// ========================================
+// 27. GAME BUTTONS
+// ========================================
+
+// Main menu
 document.getElementById('menu-play')
   .addEventListener('click', startGame);
 
@@ -945,17 +1226,19 @@ document.getElementById('close-shop')
   .addEventListener('click', closeRocketShop);
 
 // ========================================
-// 25. INITIAL VALUES
+// 28. INITIAL VALUES
 // ========================================
 
 coinElement.textContent = totalCoins;
-document.getElementById('shop-coins').textContent = totalCoins;
+
+document.getElementById('shop-coins').textContent =
+  totalCoins;
 
 updateRocketAppearance();
 updateControlButtons();
 
 // ========================================
-// 26. MAIN GAME LOOP
+// 29. MAIN GAME LOOP
 // ========================================
 
 const clock = new THREE.Clock();
@@ -1017,11 +1300,12 @@ function animate() {
 animate();
 
 // ========================================
-// 27. WINDOW RESIZE
+// 30. WINDOW RESIZE
 // ========================================
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
 
   renderer.setSize(
