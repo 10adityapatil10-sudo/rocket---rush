@@ -195,6 +195,45 @@ engine.rotation.z = -Math.PI / 2;
 engine.position.x = -1;
 rocket.add(engine);
 
+// ========================================
+// ROCKET GAS FLAME / HEAT EFFECT
+// ========================================
+
+const flameGroup = new THREE.Group();
+rocket.add(flameGroup);
+
+const outerFlame = new THREE.Mesh(
+  new THREE.ConeGeometry(0.28, 1.3, 16),
+  new THREE.MeshBasicMaterial({
+    color: 0xff5500,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false
+  })
+);
+outerFlame.rotation.z = Math.PI / 2;
+outerFlame.position.x = -1.65;
+flameGroup.add(outerFlame);
+
+const innerFlame = new THREE.Mesh(
+  new THREE.ConeGeometry(0.16, 0.9, 16),
+  new THREE.MeshBasicMaterial({
+    color: 0xffff33,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false
+  })
+);
+innerFlame.rotation.z = Math.PI / 2;
+innerFlame.position.x = -1.5;
+flameGroup.add(innerFlame);
+
+const flameLight = new THREE.PointLight(0xff6600, 0, 4);
+flameLight.position.x = -1.8;
+rocket.add(flameLight);
+
+flameGroup.visible = false;
+
 const finMaterial = new THREE.MeshStandardMaterial({ color: 0xcccccc });
 
 for (let i = 0; i < 2; i++) {
@@ -682,7 +721,6 @@ function moveRocket(delta) {
     rocket.position.y -= speed * delta;
   }
 
-  // Keyboard movement is still available on PC.
   if (keys.ArrowLeft || keys.a || keys.A) {
     rocket.position.x -= speed * delta;
   }
@@ -1025,6 +1063,25 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
 
   stars.rotation.y += delta * 0.02;
+
+  // Show and animate the flame only while GAS is held during gameplay.
+  flameGroup.visible =
+    gasPressed && gameStarted && !isPaused && !gameOver && !shopOpen;
+
+  if (flameGroup.visible) {
+    const flicker = 0.8 + Math.random() * 0.5;
+
+    outerFlame.scale.set(flicker, flicker, flicker);
+    innerFlame.scale.set(
+      0.8 + Math.random() * 0.5,
+      0.8 + Math.random() * 0.5,
+      0.8 + Math.random() * 0.5
+    );
+
+    flameLight.intensity = 2 + Math.random() * 2;
+  } else {
+    flameLight.intensity = 0;
+  }
 
   if (gameStarted && !isPaused && !gameOver && !shopOpen) {
     if (invulnerable) {
