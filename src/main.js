@@ -14,7 +14,6 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   1000
 );
-
 camera.position.set(0, 0, 12);
 camera.lookAt(0, 0, 0);
 
@@ -30,7 +29,6 @@ document.body.appendChild(renderer.domElement);
 document.body.insertAdjacentHTML('beforeend', `
   <div id="hud">
     <div class="logo">🚀 ROCKET RUSH</div>
-
     <div class="stats">
       <div>SCORE: <span id="score">0</span></div>
       <div>LEVEL: <span id="level">1</span></div>
@@ -48,9 +46,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <button id="restart-game" class="hidden">↻ RESTART</button>
   </div>
 
-  <div id="help">
-    MOVE: WASD / ARROWS • GAS: HOLD SHIFT • BRAKE: HOLD CTRL
-  </div>
+  <div id="help">MOVE: WASD / ARROWS • GAS: HOLD SHIFT • BRAKE: HOLD CTRL</div>
 
   <div id="main-menu">
     <div class="menu-stars"></div>
@@ -58,17 +54,9 @@ document.body.insertAdjacentHTML('beforeend', `
 
     <div class="menu-content">
       <div class="menu-tag">THE GALAXY IS WAITING</div>
-
-      <h1 class="menu-title">
-        ROCKET <span>RUSH</span>
-      </h1>
-
-      <p class="menu-subtitle">
-        DODGE. SURVIVE. CONQUER THE GALAXY.
-      </p>
-
+      <h1 class="menu-title">ROCKET <span>RUSH</span></h1>
+      <p class="menu-subtitle">DODGE. SURVIVE. CONQUER THE GALAXY.</p>
       <div class="menu-rocket">🚀</div>
-
       <button id="menu-play">▶ PLAY NOW</button>
       <button id="menu-shop">🛒 ROCKET SHOP</button>
 
@@ -81,9 +69,7 @@ document.body.insertAdjacentHTML('beforeend', `
       </div>
     </div>
 
-    <div class="menu-footer">
-      ROCKET RUSH © SPACE SURVIVAL
-    </div>
+    <div class="menu-footer">ROCKET RUSH © SPACE SURVIVAL</div>
   </div>
 
   <div id="pause-screen" class="hidden">
@@ -100,10 +86,8 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="game-panel">
       <h1>MISSION FAILED</h1>
       <p>Your rocket has been destroyed!</p>
-
       <h2>FINAL SCORE: <span id="final-score">0</span></h2>
       <h3>COINS: 🪙 <span id="final-coins">0</span></h3>
-
       <button id="restart">PLAY AGAIN</button>
       <button id="game-over-menu">MAIN MENU</button>
     </div>
@@ -112,40 +96,21 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="shop" class="hidden">
     <div class="shop-panel">
       <button id="close-shop">✕</button>
-
       <h1>🚀 ROCKET SHOP</h1>
-
-      <p class="shop-balance">
-        YOUR COINS: 🪙 <span id="shop-coins">0</span>
-      </p>
-
+      <p class="shop-balance">YOUR COINS: 🪙 <span id="shop-coins">0</span></p>
       <div id="rocket-list"></div>
     </div>
   </div>
 
   <div id="mobile-controls" aria-label="Mobile game controls">
     <div class="dpad" aria-label="Rocket direction controls">
-      <button class="direction-button up"
-        data-direction="up" aria-label="Move up">▲</button>
-
-      <button class="direction-button left"
-        data-direction="left" aria-label="Move left">◀</button>
-
-      <button class="direction-button down"
-        data-direction="down" aria-label="Move down">▼</button>
-
-      <button class="direction-button right"
-        data-direction="right" aria-label="Move right">▶</button>
+      <button class="direction-button up" data-direction="up" aria-label="Move up">▲</button>
+      <button class="direction-button down" data-direction="down" aria-label="Move down">▼</button>
     </div>
 
     <div class="throttle-controls">
-      <button id="brake-button"
-        class="throttle-button brake-button"
-        aria-label="Brake">BRAKE</button>
-
-      <button id="gas-button"
-        class="throttle-button gas-button"
-        aria-label="Gas">GAS 🚀</button>
+      <button id="brake-button" class="throttle-button brake-button" aria-label="Brake">BRAKE</button>
+      <button id="gas-button" class="throttle-button gas-button" aria-label="Gas">GAS 🚀</button>
     </div>
   </div>
 `);
@@ -187,7 +152,6 @@ const stars = new THREE.Points(
     size: 0.12
   })
 );
-
 scene.add(stars);
 
 // ========================================
@@ -207,7 +171,6 @@ const body = new THREE.Mesh(
   new THREE.CylinderGeometry(0.35, 0.35, 1.8, 16),
   bodyMaterial
 );
-
 body.rotation.z = -Math.PI / 2;
 rocket.add(body);
 
@@ -215,7 +178,6 @@ const nose = new THREE.Mesh(
   new THREE.ConeGeometry(0.35, 0.8, 16),
   new THREE.MeshStandardMaterial({ color: 0xff3333 })
 );
-
 nose.rotation.z = -Math.PI / 2;
 nose.position.x = 1.3;
 rocket.add(nose);
@@ -229,21 +191,17 @@ const engine = new THREE.Mesh(
   new THREE.CylinderGeometry(0.22, 0.3, 0.5, 12),
   engineMaterial
 );
-
 engine.rotation.z = -Math.PI / 2;
 engine.position.x = -1;
 rocket.add(engine);
 
-const finMaterial = new THREE.MeshStandardMaterial({
-  color: 0xcccccc
-});
+const finMaterial = new THREE.MeshStandardMaterial({ color: 0xcccccc });
 
 for (let i = 0; i < 2; i++) {
   const fin = new THREE.Mesh(
     new THREE.BoxGeometry(0.6, 0.12, 0.5),
     finMaterial
   );
-
   fin.position.x = -0.55;
   fin.position.y = i === 0 ? 0.35 : -0.35;
   rocket.add(fin);
@@ -284,13 +242,7 @@ const asteroids = [];
 const coins = [];
 const keys = {};
 
-const mobileDirections = {
-  up: false,
-  down: false,
-  left: false,
-  right: false
-};
-
+const mobileDirections = { up: false, down: false };
 let gasPressed = false;
 let brakePressed = false;
 
@@ -305,9 +257,7 @@ let engineGain = null;
 let harmonicGain = null;
 
 function ensureEngineAudio() {
-  const AudioContextClass =
-    window.AudioContext || window.webkitAudioContext;
-
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return false;
 
   if (!audioContext) {
@@ -315,12 +265,10 @@ function ensureEngineAudio() {
 
     engineOscillator = audioContext.createOscillator();
     engineHarmonic = audioContext.createOscillator();
-
     engineGain = audioContext.createGain();
     harmonicGain = audioContext.createGain();
 
     const filter = audioContext.createBiquadFilter();
-
     filter.type = 'lowpass';
     filter.frequency.value = 420;
 
@@ -349,18 +297,12 @@ function ensureEngineAudio() {
 }
 
 function startEngineSound() {
-  if (!gasPressed || isPaused || shopOpen || gameOver || !gameStarted) {
-    return;
-  }
-
+  if (!gasPressed || isPaused || shopOpen || gameOver || !gameStarted) return;
   if (!ensureEngineAudio()) return;
 
-  if (audioContext.state === 'suspended') {
-    audioContext.resume();
-  }
+  if (audioContext.state === 'suspended') audioContext.resume();
 
   const now = audioContext.currentTime;
-
   engineGain.gain.cancelScheduledValues(now);
   harmonicGain.gain.cancelScheduledValues(now);
 
@@ -372,7 +314,6 @@ function stopEngineSound() {
   if (!audioContext || !engineGain || !harmonicGain) return;
 
   const now = audioContext.currentTime;
-
   engineGain.gain.cancelScheduledValues(now);
   harmonicGain.gain.cancelScheduledValues(now);
 
@@ -392,7 +333,7 @@ function releaseAllControls() {
     keys[key] = false;
   });
 
-  document.querySelectorAll('.is-pressed').forEach(button => {
+  document.querySelectorAll('#mobile-controls button').forEach(button => {
     button.classList.remove('is-pressed');
   });
 
@@ -404,48 +345,12 @@ function releaseAllControls() {
 // ========================================
 
 const rocketData = [
-  {
-    id: 'explorer',
-    name: 'Explorer',
-    price: 0,
-    color: 0x168cff,
-    engine: 0xff6600
-  },
-  {
-    id: 'firestorm',
-    name: 'Firestorm',
-    price: 500,
-    color: 0xff3030,
-    engine: 0xff8800
-  },
-  {
-    id: 'galaxy',
-    name: 'Galaxy',
-    price: 1500,
-    color: 0x9933ff,
-    engine: 0x9900ff
-  },
-  {
-    id: 'golden',
-    name: 'Golden Phantom',
-    price: 3000,
-    color: 0xffd700,
-    engine: 0xffaa00
-  },
-  {
-    id: 'cyber',
-    name: 'Cyber X',
-    price: 5000,
-    color: 0x00ffff,
-    engine: 0x00ccff
-  },
-  {
-    id: 'dark',
-    name: 'Dark Nova',
-    price: 10000,
-    color: 0x333344,
-    engine: 0x9900ff
-  }
+  { id: 'explorer', name: 'Explorer', price: 0, color: 0x168cff, engine: 0xff6600 },
+  { id: 'firestorm', name: 'Firestorm', price: 500, color: 0xff3030, engine: 0xff8800 },
+  { id: 'galaxy', name: 'Galaxy', price: 1500, color: 0x9933ff, engine: 0x9900ff },
+  { id: 'golden', name: 'Golden Phantom', price: 3000, color: 0xffd700, engine: 0xffaa00 },
+  { id: 'cyber', name: 'Cyber X', price: 5000, color: 0x00ffff, engine: 0x00ccff },
+  { id: 'dark', name: 'Dark Nova', price: 10000, color: 0x333344, engine: 0x9900ff }
 ];
 
 function loadArray(key, fallback) {
@@ -457,10 +362,7 @@ function loadArray(key, fallback) {
   }
 }
 
-let unlockedRockets = loadArray(
-  'unlockedRockets',
-  ['explorer']
-);
+let unlockedRockets = loadArray('unlockedRockets', ['explorer']);
 
 unlockedRockets = unlockedRockets.filter(id =>
   rocketData.some(item => item.id === id)
@@ -470,8 +372,7 @@ if (!unlockedRockets.includes('explorer')) {
   unlockedRockets.push('explorer');
 }
 
-let selectedRocket =
-  localStorage.getItem('selectedRocket') || 'explorer';
+let selectedRocket = localStorage.getItem('selectedRocket') || 'explorer';
 
 if (
   !rocketData.some(item => item.id === selectedRocket) ||
@@ -503,30 +404,23 @@ function updateControlButtons() {
     .classList.toggle('hidden', gameStarted);
 
   document.getElementById('pause-game')
-    .classList.toggle(
-      'hidden',
-      !gameStarted || isPaused || gameOver
-    );
+    .classList.toggle('hidden', !gameStarted || isPaused || gameOver);
 
   document.getElementById('resume-game')
-    .classList.toggle(
-      'hidden',
-      !gameStarted || !isPaused || gameOver
-    );
+    .classList.toggle('hidden', !gameStarted || !isPaused || gameOver);
 
   document.getElementById('restart-game')
     .classList.toggle('hidden', !gameStarted);
 }
 
 // ========================================
-// 11. START GAME
+// 11. GAME START / PAUSE / RESUME
 // ========================================
 
 function startGame() {
   if (gameStarted || gameOver) return;
 
   document.body.classList.add('game-active');
-
   gameStarted = true;
   isPaused = false;
 
@@ -536,39 +430,24 @@ function startGame() {
   updateControlButtons();
 }
 
-// ========================================
-// 12. PAUSE GAME
-// ========================================
-
 function pauseGame() {
   if (!gameStarted || gameOver || shopOpen || isPaused) return;
 
   releaseAllControls();
-
   isPaused = true;
 
   pauseScreen.classList.remove('hidden');
-
   updateControlButtons();
 }
-
-// ========================================
-// 13. RESUME GAME
-// ========================================
 
 function resumeGame() {
   if (!gameStarted || gameOver || shopOpen) return;
 
   isPaused = false;
-
   pauseScreen.classList.add('hidden');
 
   updateControlButtons();
 }
-
-// ========================================
-// 14. RETURN TO MAIN MENU
-// ========================================
 
 function returnToMainMenu() {
   releaseAllControls();
@@ -579,7 +458,6 @@ function returnToMainMenu() {
   isPaused = false;
   gameOver = false;
   shopOpen = false;
-
   pausedBeforeShop = false;
 
   gameOverScreen.classList.add('hidden');
@@ -592,7 +470,7 @@ function returnToMainMenu() {
 }
 
 // ========================================
-// 15. ASTEROIDS
+// 12. ASTEROIDS
 // ========================================
 
 function createAsteroid() {
@@ -606,11 +484,7 @@ function createAsteroid() {
     })
   );
 
-  asteroid.position.set(
-    12,
-    (Math.random() - 0.5) * 9,
-    0
-  );
+  asteroid.position.set(12, (Math.random() - 0.5) * 9, 0);
 
   asteroid.rotation.set(
     Math.random() * 3,
@@ -625,7 +499,7 @@ function createAsteroid() {
 }
 
 // ========================================
-// 16. COINS
+// 13. COINS
 // ========================================
 
 function createCoin() {
@@ -638,12 +512,7 @@ function createCoin() {
     })
   );
 
-  coin.position.set(
-    12,
-    (Math.random() - 0.5) * 8,
-    0
-  );
-
+  coin.position.set(12, (Math.random() - 0.5) * 8, 0);
   coin.userData.speed = gameSpeed + 2;
 
   scene.add(coin);
@@ -661,33 +530,23 @@ function collectCoin(coin) {
   scene.remove(coin);
 
   const index = coins.indexOf(coin);
-
-  if (index !== -1) {
-    coins.splice(index, 1);
-  }
+  if (index !== -1) coins.splice(index, 1);
 
   coin.geometry.dispose();
   coin.material.dispose();
 }
 
 // ========================================
-// 17. ROCKET APPEARANCE AND SHOP
+// 14. ROCKET SHOP
 // ========================================
 
 function saveRocketShop() {
-  localStorage.setItem(
-    'unlockedRockets',
-    JSON.stringify(unlockedRockets)
-  );
-
+  localStorage.setItem('unlockedRockets', JSON.stringify(unlockedRockets));
   localStorage.setItem('selectedRocket', selectedRocket);
 }
 
 function updateRocketAppearance() {
-  const info = rocketData.find(
-    item => item.id === selectedRocket
-  );
-
+  const info = rocketData.find(item => item.id === selectedRocket);
   if (!info) return;
 
   body.material.color.setHex(info.color);
@@ -701,7 +560,6 @@ function openRocketShop() {
   releaseAllControls();
 
   pausedBeforeShop = isPaused;
-
   shopOpen = true;
   isPaused = true;
 
@@ -713,13 +571,11 @@ function openRocketShop() {
   renderRocketShop();
 
   shopScreen.classList.remove('hidden');
-
   updateControlButtons();
 }
 
 function closeRocketShop() {
   shopOpen = false;
-
   shopScreen.classList.add('hidden');
 
   if (gameStarted && !gameOver) {
@@ -738,7 +594,6 @@ function closeRocketShop() {
 
 function renderRocketShop() {
   const list = document.getElementById('rocket-list');
-
   list.innerHTML = '';
 
   rocketData.forEach(item => {
@@ -750,19 +605,14 @@ function renderRocketShop() {
 
     const preview = document.createElement('div');
     preview.className = 'rocket-preview';
-
-    preview.style.color =
-      `#${item.color.toString(16).padStart(6, '0')}`;
-
+    preview.style.color = `#${item.color.toString(16).padStart(6, '0')}`;
     preview.textContent = '🚀';
 
     const name = document.createElement('h3');
     name.textContent = item.name;
 
     const price = document.createElement('p');
-
-    price.textContent =
-      item.price === 0 ? 'FREE' : `🪙 ${item.price}`;
+    price.textContent = item.price === 0 ? 'FREE' : `🪙 ${item.price}`;
 
     const button = document.createElement('button');
 
@@ -816,19 +666,12 @@ function renderRocketShop() {
 }
 
 // ========================================
-// 18. ROCKET MOVEMENT
+// 15. ROCKET MOVEMENT
 // ========================================
 
 function moveRocket(delta) {
   const baseSpeed = 8;
-
-  // Brake takes priority if both buttons are held.
-  const speedMultiplier = brakePressed
-    ? 0.45
-    : gasPressed
-      ? 1.8
-      : 1;
-
+  const speedMultiplier = brakePressed ? 0.45 : gasPressed ? 1.8 : 1;
   const speed = baseSpeed * speedMultiplier;
 
   if (keys.ArrowUp || keys.w || keys.W || mobileDirections.up) {
@@ -839,29 +682,21 @@ function moveRocket(delta) {
     rocket.position.y -= speed * delta;
   }
 
-  if (keys.ArrowLeft || keys.a || keys.A || mobileDirections.left) {
+  // Keyboard movement is still available on PC.
+  if (keys.ArrowLeft || keys.a || keys.A) {
     rocket.position.x -= speed * delta;
   }
 
-  if (keys.ArrowRight || keys.d || keys.D || mobileDirections.right) {
+  if (keys.ArrowRight || keys.d || keys.D) {
     rocket.position.x += speed * delta;
   }
 
-  rocket.position.x = THREE.MathUtils.clamp(
-    rocket.position.x,
-    -8,
-    8
-  );
-
-  rocket.position.y = THREE.MathUtils.clamp(
-    rocket.position.y,
-    -4,
-    4
-  );
+  rocket.position.x = THREE.MathUtils.clamp(rocket.position.x, -8, 8);
+  rocket.position.y = THREE.MathUtils.clamp(rocket.position.y, -4, 4);
 }
 
 // ========================================
-// 19. COLLISION AND LIVES
+// 16. COLLISION AND LIVES
 // ========================================
 
 function checkCollision(asteroid) {
@@ -873,8 +708,7 @@ function loseLife() {
 
   lives--;
 
-  livesElement.textContent =
-    '❤️ '.repeat(Math.max(0, lives)).trim();
+  livesElement.textContent = '❤️ '.repeat(Math.max(0, lives)).trim();
 
   if (lives <= 0) {
     endGame();
@@ -886,7 +720,7 @@ function loseLife() {
 }
 
 // ========================================
-// 20. UPDATE ASTEROIDS
+// 17. UPDATE ASTEROIDS
 // ========================================
 
 function updateAsteroids(delta) {
@@ -906,7 +740,6 @@ function updateAsteroids(delta) {
       asteroid.material.dispose();
 
       asteroids.splice(i, 1);
-
       continue;
     }
 
@@ -921,7 +754,7 @@ function updateAsteroids(delta) {
 }
 
 // ========================================
-// 21. UPDATE COINS
+// 18. UPDATE COINS
 // ========================================
 
 function updateCoins(delta) {
@@ -947,7 +780,7 @@ function updateCoins(delta) {
 }
 
 // ========================================
-// 22. LEVEL SYSTEM
+// 19. LEVEL SYSTEM
 // ========================================
 
 function updateDifficulty() {
@@ -955,20 +788,16 @@ function updateDifficulty() {
 
   if (newLevel > currentLevel) {
     currentLevel = newLevel;
-
     gameSpeed += 2;
 
-    asteroidSpawnRate = Math.max(
-      0.3,
-      asteroidSpawnRate - 0.08
-    );
+    asteroidSpawnRate = Math.max(0.3, asteroidSpawnRate - 0.08);
 
     levelElement.textContent = currentLevel;
   }
 }
 
 // ========================================
-// 23. GAME OVER
+// 20. GAME OVER
 // ========================================
 
 function endGame() {
@@ -976,14 +805,10 @@ function endGame() {
 
   gameOver = true;
   isPaused = true;
-
   rocket.visible = true;
 
-  document.getElementById('final-score').textContent =
-    Math.floor(score);
-
-  document.getElementById('final-coins').textContent =
-    totalCoins;
+  document.getElementById('final-score').textContent = Math.floor(score);
+  document.getElementById('final-coins').textContent = totalCoins;
 
   gameOverScreen.classList.remove('hidden');
 
@@ -991,7 +816,7 @@ function endGame() {
 }
 
 // ========================================
-// 24. RESTART GAME
+// 21. RESTART GAME
 // ========================================
 
 function restartGame() {
@@ -1031,7 +856,6 @@ function restartGame() {
   gameStarted = true;
   isPaused = false;
   shopOpen = false;
-
   pausedBeforeShop = false;
 
   rocket.position.set(0, 0, 0);
@@ -1052,7 +876,7 @@ function restartGame() {
 }
 
 // ========================================
-// 25. EVENT LISTENERS
+// 22. EVENT LISTENERS
 // ========================================
 
 window.addEventListener('keydown', event => {
@@ -1068,15 +892,8 @@ window.addEventListener('keydown', event => {
   }
 
   if (
-    [
-      'ArrowUp',
-      'ArrowDown',
-      'ArrowLeft',
-      'ArrowRight',
-      ' ',
-      'Shift',
-      'Control'
-    ].includes(event.key)
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Shift', 'Control']
+      .includes(event.key)
   ) {
     event.preventDefault();
   }
@@ -1110,21 +927,17 @@ window.addEventListener('keyup', event => {
 window.addEventListener('blur', releaseAllControls);
 
 // ========================================
-// 26. MOBILE BUTTON HANDLERS
+// 23. MOBILE BUTTON EVENTS
 // ========================================
 
 function bindHoldButton(button, onPress, onRelease) {
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
 
-    if (!gameStarted || isPaused || gameOver || shopOpen) {
-      return;
-    }
+    if (!gameStarted || isPaused || gameOver || shopOpen) return;
 
     button.setPointerCapture?.(event.pointerId);
-
     button.classList.add('is-pressed');
-
     onPress();
   });
 
@@ -1132,7 +945,6 @@ function bindHoldButton(button, onPress, onRelease) {
     if (event) event.preventDefault();
 
     button.classList.remove('is-pressed');
-
     onRelease();
   };
 
@@ -1146,12 +958,8 @@ document.querySelectorAll('.direction-button').forEach(button => {
 
   bindHoldButton(
     button,
-    () => {
-      mobileDirections[direction] = true;
-    },
-    () => {
-      mobileDirections[direction] = false;
-    }
+    () => { mobileDirections[direction] = true; },
+    () => { mobileDirections[direction] = false; }
   );
 });
 
@@ -1169,76 +977,44 @@ bindHoldButton(
 
 bindHoldButton(
   document.getElementById('brake-button'),
-  () => {
-    brakePressed = true;
-  },
-  () => {
-    brakePressed = false;
-  }
+  () => { brakePressed = true; },
+  () => { brakePressed = false; }
 );
 
 // ========================================
-// 27. GAME BUTTONS
+// 24. MENU AND GAME BUTTONS
 // ========================================
 
-// Main menu
-document.getElementById('menu-play')
-  .addEventListener('click', startGame);
+document.getElementById('menu-play').addEventListener('click', startGame);
+document.getElementById('menu-shop').addEventListener('click', openRocketShop);
 
-document.getElementById('menu-shop')
-  .addEventListener('click', openRocketShop);
+document.getElementById('start-game').addEventListener('click', startGame);
+document.getElementById('pause-game').addEventListener('click', pauseGame);
+document.getElementById('resume-game').addEventListener('click', resumeGame);
+document.getElementById('restart-game').addEventListener('click', restartGame);
 
-// Game controls
-document.getElementById('start-game')
-  .addEventListener('click', startGame);
+document.getElementById('pause-resume').addEventListener('click', resumeGame);
+document.getElementById('pause-restart').addEventListener('click', restartGame);
+document.getElementById('pause-menu').addEventListener('click', returnToMainMenu);
 
-document.getElementById('pause-game')
-  .addEventListener('click', pauseGame);
+document.getElementById('restart').addEventListener('click', restartGame);
+document.getElementById('game-over-menu').addEventListener('click', returnToMainMenu);
 
-document.getElementById('resume-game')
-  .addEventListener('click', resumeGame);
-
-document.getElementById('restart-game')
-  .addEventListener('click', restartGame);
-
-// Pause screen
-document.getElementById('pause-resume')
-  .addEventListener('click', resumeGame);
-
-document.getElementById('pause-restart')
-  .addEventListener('click', restartGame);
-
-document.getElementById('pause-menu')
-  .addEventListener('click', returnToMainMenu);
-
-// Game over screen
-document.getElementById('restart')
-  .addEventListener('click', restartGame);
-
-document.getElementById('game-over-menu')
-  .addEventListener('click', returnToMainMenu);
-
-// Shop
-document.getElementById('open-shop')
-  .addEventListener('click', openRocketShop);
-
-document.getElementById('close-shop')
-  .addEventListener('click', closeRocketShop);
+document.getElementById('open-shop').addEventListener('click', openRocketShop);
+document.getElementById('close-shop').addEventListener('click', closeRocketShop);
 
 // ========================================
-// 28. INITIAL VALUES
+// 25. INITIAL VALUES
 // ========================================
 
 coinElement.textContent = totalCoins;
-
-document.getElementById('shop-coins').textContent =
-  totalCoins;
+document.getElementById('shop-coins').textContent = totalCoins;
 
 updateRocketAppearance();
 updateControlButtons();
 
 // ========================================
-// 29. MAIN GAME LOOP
+// 26. MAIN GAME LOOP
 // ========================================
 
 const clock = new THREE.Clock();
@@ -1250,17 +1026,11 @@ function animate() {
 
   stars.rotation.y += delta * 0.02;
 
-  if (
-    gameStarted &&
-    !isPaused &&
-    !gameOver &&
-    !shopOpen
-  ) {
+  if (gameStarted && !isPaused && !gameOver && !shopOpen) {
     if (invulnerable) {
       invulnerabilityTimer -= delta;
 
-      rocket.visible =
-        Math.floor(invulnerabilityTimer * 10) % 2 === 0;
+      rocket.visible = Math.floor(invulnerabilityTimer * 10) % 2 === 0;
 
       if (invulnerabilityTimer <= 0) {
         invulnerable = false;
@@ -1300,20 +1070,13 @@ function animate() {
 animate();
 
 // ========================================
-// 30. WINDOW RESIZE
+// 27. WINDOW RESIZE
 // ========================================
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
-
   camera.updateProjectionMatrix();
 
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
-
-  renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio, 2)
-  );
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 });
